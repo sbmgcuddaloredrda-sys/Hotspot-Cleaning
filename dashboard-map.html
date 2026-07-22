@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hotspot Cleaning Monitor — Cuddalore District SWM</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Archivo+Expanded:wght@700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink:#2B2B26; --paper:#F7F5EF; --panel:#FFFFFF; --green:#1B4332; --green-soft:#2D6A4F;
+    --amber:#E8A33D; --rust:#B5502F; --red:#B23A2E; --line:#DEDACD; --muted:#7A7566;
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:'Archivo',sans-serif; background:var(--paper); color:var(--ink); -webkit-font-smoothing:antialiased; }
+
+  header { background:var(--green); color:var(--paper); padding:12px 20px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; border-bottom:4px solid var(--amber); }
+  .brand .eyebrow { font-size:10.5px; letter-spacing:0.1em; text-transform:uppercase; color:var(--amber); font-weight:700; }
+  .brand h1 { font-family:'Archivo Expanded'; font-size:18px; font-weight:800; }
+  .brand-sub { font-size:11.5px; color:#CFE3D8; margin-top:2px; }
+  .header-right { display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
+  .header-stats { display:flex; gap:16px; }
+  .hstat { text-align:right; }
+  .hstat .n { font-family:'Archivo Expanded'; font-size:19px; font-weight:800; line-height:1; }
+  .hstat .l { font-size:9.5px; text-transform:uppercase; letter-spacing:0.07em; color:#B9D3C4; margin-top:2px; }
+  .hstat.warn .n { color:var(--amber); }
+  .hstat.bad .n { color:#E88A7D; }
+  .sync-info { font-size:10.5px; color:#B9D3C4; display:flex; align-items:center; gap:8px; }
+  .btn { background:rgba(255,255,255,0.12); color:#fff; border:1px solid rgba(255,255,255,0.3); padding:5px 10px; border-radius:4px; font-size:11px; font-family:'Archivo'; cursor:pointer; font-weight:600; }
+  .btn:hover { background:rgba(255,255,255,0.22); }
+
+  .toolbar { display:flex; gap:8px; padding:8px 20px; background:#EFECE1; border-bottom:1px solid var(--line); flex-wrap:wrap; align-items:center; }
+  .toolbar select, .toolbar input { font-family:'Archivo'; font-size:12px; padding:5px 8px; border:1px solid var(--line); border-radius:4px; background:#fff; color:var(--ink); }
+  .toolbar .filter-label { font-size:11px; color:var(--muted); font-weight:600; }
+
+  .wrap { display:grid; grid-template-columns:1fr 420px; height:calc(100vh - 96px); min-height:520px; }
+  #map { width:100%; height:100%; background:#d9d4c4; }
+  .side { background:var(--panel); border-left:1px solid var(--line); overflow-y:auto; display:flex; flex-direction:column; }
+
+  .legend { display:flex; gap:12px; padding:10px 16px; border-bottom:1px solid var(--line); font-size:11px; color:var(--muted); flex-wrap:wrap; }
+  .legend span { display:inline-flex; align-items:center; gap:5px; }
+  .dot { width:9px; height:9px; border-radius:50%; display:inline-block; flex-shrink:0; }
+  .dot.ok { background:var(--green-soft); }
+  .dot.warn { background:var(--amber); }
+  .dot.bad { background:var(--red); }
+  .dot.none { background:#B8B2A0; }
+
+  .panel-title { padding:14px 16px 4px; }
+  .panel-title .eyebrow { font-size:10px; letter-spacing:0.09em; text-transform:uppercase; color:var(--muted); font-weight:700; }
+  .panel-title h2 { font-family:'Archivo Expanded'; font-size:16.5px; font-weight:800; margin-top:3px; }
+  .status-chip { display:inline-block; margin-top:7px; padding:3px 9px; border-radius:3px; font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:0.03em; }
+  .status-chip.bad { background:#FBEAE7; color:var(--red); }
+  .status-chip.warn { background:#FCF1DD; color:#96690F; }
+  .status-chip.ok { background:#E3EFE8; color:var(--green-soft); }
+  .status-chip.none { background:#F0EEE4; color:var(--muted); }
+
+  .meta-block { padding:10px 16px; border-bottom:1px solid var(--line); font-size:12px; color:var(--muted); line-height:1.65; }
+  .meta-block b { color:var(--ink); font-weight:600; }
+
+  .timeline { padding:12px 16px 4px; }
+  .timeline h3 { font-size:10.5px; text-transform:uppercase; letter-spacing:0.08em; color:var(--muted); margin-bottom:8px; font-weight:700; }
+  .cycle { border:1px solid var(--line); border-radius:6px; margin-bottom:10px; overflow:hidden; }
+  .cycle-head { display:flex; justify-content:space-between; align-items:center; padding:7px 10px; background:#FAF8F2; font-size:11px; font-weight:600; }
+  .cycle-head .cdate { color:var(--muted); font-weight:500; }
+  .stage-row { display:flex; gap:6px; padding:8px 10px; }
+  .stage { flex:1; text-align:center; position:relative; }
+  .stage .thumb { width:100%; height:64px; border-radius:4px; background:#EFECE2; border:1px solid var(--line); overflow:hidden; position:relative; cursor:pointer; }
+  .stage .thumb img { width:100%; height:100%; object-fit:cover; display:block; }
+  .stage .thumb.empty { display:flex; align-items:center; justify-content:center; color:var(--muted); font-size:16px; cursor:default; }
+  .stage .lbl { font-size:9px; text-transform:uppercase; letter-spacing:0.05em; color:var(--muted); margin-top:4px; font-weight:600; }
+  .stage.done .lbl { color:var(--green-soft); }
+
+  .empty-state { padding:20px 16px; font-size:12px; color:var(--muted); text-align:center; }
+  .pending-banner { margin:10px 16px; padding:10px 12px; background:#FBEAE7; border:1px solid #F0C4BC; border-radius:6px; font-size:11.5px; color:var(--red); }
+  .pending-banner b { display:block; margin-bottom:3px; font-size:12px; }
+
+  .block-filter-bar { padding:8px 16px; border-bottom:1px solid var(--line); }
+  .list-section { padding:12px 16px 20px; border-top:1px solid var(--line); }
+  .list-section h3 { font-size:10.5px; text-transform:uppercase; letter-spacing:0.08em; color:var(--muted); margin-bottom:8px; font-weight:700; }
+  .hotrow { display:flex; align-items:center; gap:8px; padding:7px 6px; border-radius:5px; cursor:pointer; font-size:11.5px; }
+  .hotrow:hover { background:#F5F2E9; }
+  .hotrow.active { background:#EDEBDF; }
+  .hotrow .rid { font-weight:700; width:78px; flex-shrink:0; font-size:11px; }
+  .hotrow .rname { flex:1; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .hotrow .rdays { font-size:10px; color:var(--muted); flex-shrink:0; }
+
+  .modal-bg { display:none; position:fixed; inset:0; background:rgba(20,18,12,0.85); z-index:999; align-items:center; justify-content:center; }
+  .modal-bg.show { display:flex; }
+  .modal-bg img { max-width:90vw; max-height:88vh; border-radius:6px; }
+  .modal-close { position:absolute; top:18px; right:24px; color:#fff; font-size:28px; cursor:pointer; font-weight:300; }
+
+  .leaflet-popup-content-wrapper { border-radius:6px; }
+  .leaflet-popup-content { font-family:'Archivo',sans-serif; font-size:12px; margin:9px 11px; }
+  .popup-id { font-weight:800; color:var(--green); font-size:12.5px; }
+
+  @media (max-width:860px) {
+    .wrap { grid-template-columns:1fr; height:auto; }
+    #map { height:42vh; }
+    .side { border-left:none; border-top:1px solid var(--line); }
+    header { padding:10px 14px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="eyebrow">Cuddalore District · Rural Development &amp; Panchayat Raj</div>
+    <h1>Hotspot Cleaning Monitor</h1>
+    <div class="brand-sub">Live — 42 hotspots · 14 blocks · Weekly cleaning cycles</div>
+  </div>
+  <div class="header-right">
+    <div class="sync-info" id="syncInfo">Loading live data…</div>
+    <button class="btn" id="refreshBtn">↻ Refresh</button>
+    <div class="header-stats" id="headerStats"></div>
+  </div>
+</header>
+
+<div class="toolbar">
+  <span class="filter-label">Block:</span>
+  <select id="blockFilter"><option value="ALL">All blocks</option></select>
+  <span class="filter-label">Status:</span>
+  <select id="statusFilter">
+    <option value="ALL">All</option>
+    <option value="bad">Overdue / No data</option>
+    <option value="warn">In progress</option>
+    <option value="ok">Complete this cycle</option>
+  </select>
+  <input type="text" id="searchBox" placeholder="Search hotspot ID or village…" style="flex:1; min-width:160px;">
+</div>
+
+<div class="wrap">
+  <div id="map"></div>
+  <div class="side" id="side"></div>
+</div>
+
+<div class="modal-bg" id="modalBg">
+  <span class="modal-close" id="modalClose">&times;</span>
+  <img id="modalImg" src="" alt="Hotspot photo">
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+/* ============ CONFIG ============ */
+const SHEET_ID = "12c-StK8UABDjTUxc0F2vFhr9hrlgDrC8px8Vi0ejRGM";
+const GID = "0"; // "Submissions" tab
+const CADENCE_DAYS = 7; // weekly cleaning cadence
+const REFRESH_MS = 60000;
+
+/* ============ REGISTRY (real 42 hotspots) ============ */
+const REGISTRY = [{"id": "HS-ANG-001", "block": "Annagramam", "name": "Kilkavarapattu (SH 9)", "village": "Kilkavarapattu \u00b7 Pin 607112", "lat": 11.787983, "lng": 79.603587}, {"id": "HS-ANG-002", "block": "Annagramam", "name": "Opp. Rasi Mahal, Balaji Nagar", "village": "Melpattampakkam \u00b7 Pin 607104", "lat": 11.787972, "lng": 79.622509}, {"id": "HS-ANG-003", "block": "Annagramam", "name": "Roadside near Rajapalayam", "village": "Rajapalayam \u00b7 Pin 607112", "lat": 11.809632, "lng": 79.568112}, {"id": "HS-KMT-001", "block": "Kumaratchi", "name": "Thandeswaranallur (near Chidambaram)", "village": "Chidambaram \u00b7 Pin 608001", "lat": 11.405912, "lng": 79.682667}, {"id": "HS-KMT-002", "block": "Kumaratchi", "name": "Mudhaliyar Street", "village": "Elleri \u00b7 Pin 608303", "lat": 11.303969, "lng": 79.569996}, {"id": "HS-KMT-003", "block": "Kumaratchi", "name": "Near Vilathur Thirupaniyapuram", "village": "Nedumbur GP area \u00b7 Pin 608302", "lat": 11.265, "lng": 79.555}, {"id": "HS-KRJ-001", "block": "Kurinjipadi", "name": "Kumaran St", "village": "Valudambattu \u00b7 Pin 607301", "lat": 11.575, "lng": 79.605}, {"id": "HS-KRJ-002", "block": "Kurinjipadi", "name": "Roadside dump near fields", "village": "Kambalimedu \u00b7 Pin 608801", "lat": 11.616237, "lng": 79.731856}, {"id": "HS-KRJ-003", "block": "Kurinjipadi", "name": "Ashok Nagar", "village": "Neyveli T.S \u00b7 Pin 607308", "lat": 11.619693, "lng": 79.55301}, {"id": "HS-PGT-001", "block": "Parangipettai", "name": "D.T.K Nagar drain", "village": "Pallippadai \u00b7 Pin 608001", "lat": 11.411357, "lng": 79.693292}, {"id": "HS-PGT-002", "block": "Parangipettai", "name": "Roadside near Cpfh+rp8", "village": "Pinnathur \u00b7 Pin 608102", "lat": 11.424576, "lng": 79.72967}, {"id": "HS-PGT-003", "block": "Parangipettai", "name": "Sdagoban Nagar/Vaageesan Nagar", "village": "C.Kothangudi \u00b7 Pin 608001", "lat": 11.399414, "lng": 79.701656}, {"id": "HS-MBG-001", "block": "Melbhuvanagiri", "name": "Near temple (Fjxw+pwq)", "village": "Chokkankollai \u00b7 Pin 608601", "lat": 11.499941, "lng": 79.647617}, {"id": "HS-MBG-002", "block": "Melbhuvanagiri", "name": "MRV Nagar Rd", "village": "Lalpuram \u00b7 Pin 608602", "lat": 11.4206978, "lng": 79.6801801}, {"id": "HS-MBG-003", "block": "Melbhuvanagiri", "name": "East Coast Rd (lakeside)", "village": "C.Mutlur \u00b7 Pin 608102", "lat": 11.444212, "lng": 79.709137}, {"id": "HS-NLR-001", "block": "Nallur", "name": "South St (H57j+8wf)", "village": "Nagar \u00b7 Pin 606302", "lat": 11.56243, "lng": 79.182775}, {"id": "HS-NLR-002", "block": "Nallur", "name": "Opp. Kaliyamedu", "village": "Poolambadi \u00b7 Pin 606304", "lat": 11.555, "lng": 79.16}, {"id": "HS-NLR-003", "block": "Nallur", "name": "Near CNG station", "village": "Periyanesalur/Veppur \u00b7 Pin 606304", "lat": 11.5381, "lng": 79.13}, {"id": "HS-SMS-001", "block": "Srimushnam", "name": "Roadside (8cwq+6gv)", "village": "Ramapuram \u00b7 Pin 608701", "lat": 11.345904, "lng": 79.438677}, {"id": "HS-SMS-002", "block": "Srimushnam", "name": "Sathavattam (9fx5+3fw)", "village": "Kanur \u00b7 Pin 608701", "lat": 11.397628, "lng": 79.45906}, {"id": "HS-SMS-003", "block": "Srimushnam", "name": "Near banyan tree (9fqp+v92)", "village": "Valasakkadu \u00b7 Pin 608701", "lat": 11.389642, "lng": 79.485127}, {"id": "HS-MGL-001", "block": "Mangalur", "name": "Kallur Road", "village": "Podaiyur Ma \u00b7 Pin 606111", "lat": 11.479095, "lng": 79.044556}, {"id": "HS-MGL-002", "block": "Mangalur", "name": "Roadside dump (Gx6w+rp4)", "village": "Malayanur \u00b7 Pin 606108", "lat": 11.511037, "lng": 78.997068}, {"id": "HS-MGL-003", "block": "Mangalur", "name": "Roadside (G285+893)", "village": "Mangalur \u00b7 Pin 606108", "lat": 11.515613, "lng": 79.00715}, {"id": "HS-KMP-001", "block": "Kammapuram", "name": "Manthakarai (F8wx+j59)", "village": "Karkudal \u00b7 Pin 606003", "lat": 11.496809, "lng": 79.347687}, {"id": "HS-KMP-002", "block": "Kammapuram", "name": "Near Rajalakshmi Mandapam", "village": "Periyakurichi \u00b7 Pin 607802", "lat": 11.539613, "lng": 79.492737}, {"id": "HS-KMP-003", "block": "Kammapuram", "name": "Roadside (Fc7q+jr)", "village": "Puthur K. (Siruvarapur) \u00b7 Pin 606103", "lat": 11.46343, "lng": 79.43935}, {"id": "HS-KRP-001", "block": "Keerapalayam", "name": "Vellaru Riv Bridge", "village": "Allur/Boothangudi \u00b7 Pin 608702", "lat": 11.43, "lng": 79.545}, {"id": "HS-KRP-002", "block": "Keerapalayam", "name": "Near STOP sign (Cmm3+8p)", "village": "Keerapalayam \u00b7 Pin 608602", "lat": 11.433424, "lng": 79.654987}, {"id": "HS-KRP-003", "block": "Keerapalayam", "name": "Sethiyathope-Chidambaram Rd", "village": "Parathurchavadi (Orathur) \u00b7 Pin 608201", "lat": 11.425729, "lng": 79.577392}, {"id": "HS-PNR-001", "block": "Panruti", "name": "Bus Stop near lake", "village": "Kadampuliyur \u00b7 Pin 607103", "lat": 11.701371, "lng": 79.55107}, {"id": "HS-PNR-002", "block": "Panruti", "name": "Roadside (Qhr3+jh)", "village": "Lakshminarayanpuram \u00b7 Pin 607106", "lat": 11.793188, "lng": 79.554078}, {"id": "HS-PNR-003", "block": "Panruti", "name": "Roadside (Rh2c+xjq)", "village": "Poongunam \u00b7 Pin 607112", "lat": 11.804232, "lng": 79.570814}, {"id": "HS-CDL-001", "block": "Cuddalore", "name": "Plot 36 Podhu Poni Nagar", "village": "Chinnakanganankuppam \u00b7 Pin 607402", "lat": 11.755, "lng": 79.76}, {"id": "HS-CDL-002", "block": "Cuddalore", "name": "Devanathaswamy Nagar riverbank", "village": "Kumarapettai \u00b7 Pin 607401", "lat": 11.745184, "lng": 79.708603}, {"id": "HS-CDL-003", "block": "Cuddalore", "name": "Mariyamman Koil St", "village": "Parikkalpattu \u00b7 Pin 607109", "lat": 11.7673, "lng": 79.705296}, {"id": "HS-KTM-001", "block": "Kattumannarkoil", "name": "Roadside (6g9v+w6x)", "village": "Ayangudi \u00b7 Pin 608306", "lat": 11.220114, "lng": 79.543237}, {"id": "HS-KTM-002", "block": "Kattumannarkoil", "name": "Roadside dump", "village": "Palanchanallur \u00b7 Pin 608301", "lat": 11.284181, "lng": 79.503475}, {"id": "HS-KTM-003", "block": "Kattumannarkoil", "name": "Village road (7g27+4gh)", "village": "Veeranandapuram \u00b7 Pin 608301", "lat": 11.252427, "lng": 79.513388}, {"id": "HS-VRD-001", "block": "Virudhachalam", "name": "SH 140", "village": "Rajendrapattinam/Chinnathukurichi \u00b7 Pin 606111", "lat": 11.525, "lng": 79.355}, {"id": "HS-VRD-002", "block": "Virudhachalam", "name": "Roadside (J6cw+vrc)", "village": "Kattuparur \u00b7 Pin 606104", "lat": 11.622189, "lng": 79.246348}, {"id": "HS-VRD-003", "block": "Virudhachalam", "name": "Field path (G7j9+68w)", "village": "Paravalur \u00b7 Pin 606003", "lat": 11.531073, "lng": 79.268382}];
+
+/* ============ STATE ============ */
+let liveRows = [];
+let map, markers = {};
+let activeId = REGISTRY[0].id;
+
+/* ============ HELPERS ============ */
+function daysSince(date) {
+  if (!date) return Infinity;
+  return Math.floor((Date.now() - date.getTime()) / 86400000);
+}
+function weekKey(date) {
+  const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+  const dayNum = (d.getUTCDay() + 6) % 7;
+  d.setUTCDate(d.getUTCDate() - dayNum + 3);
+  const firstThursday = new Date(Date.UTC(d.getUTCFullYear(), 0, 4));
+  const weekNum = 1 + Math.round(((d - firstThursday) / 86400000 - 3 + ((firstThursday.getUTCDay() + 6) % 7)) / 7);
+  return `${d.getUTCFullYear()}-W${String(weekNum).padStart(2,'0')}`;
+}
+function getHotspotCycles(hs) {
+  const rows = liveRows.filter(r => r.hotspotId.toUpperCase() === hs.id.toUpperCase());
+  const byWeek = {};
+  rows.forEach(r => {
+    const wk = weekKey(r.timestamp);
+    if (!byWeek[wk]) byWeek[wk] = { Before:null, During:null, After:null, timestamp:r.timestamp };
+    byWeek[wk][r.stage] = r;
+    if (r.timestamp > byWeek[wk].timestamp) byWeek[wk].timestamp = r.timestamp;
+  });
+  return Object.keys(byWeek).sort().reverse().map(wk => ({ week: wk, ...byWeek[wk] }));
+}
+function statusOf(hs) {
+  const cycles = getHotspotCycles(hs);
+  if (cycles.length === 0) return 'bad';
+  const latest = cycles[0];
+  const days = daysSince(latest.timestamp);
+  const complete = latest.Before && latest.During && latest.After;
+  if (days > CADENCE_DAYS) return 'bad';
+  if (complete) return 'ok';
+  return 'warn';
+}
+
+/* ============ DATA LOADING (gviz JSONP — no CORS, no backend needed) ============ */
+function fetchLiveData() {
+  document.getElementById('syncInfo').innerHTML = '<span class="spin"></span> Syncing…';
+  window.__gvizCallback = function (data) {
+    try {
+      const cols = data.table.cols.map(c => (c.label || '').trim().toLowerCase());
+      const idx = {
+        ts: cols.findIndex(c => c.includes('timestamp')),
+        hotspot: cols.findIndex(c => c.includes('hotspot id')),
+        stage: cols.findIndex(c => c === 'stage'),
+        photo: cols.findIndex(c => c.includes('photo')),
+        motivator: cols.findIndex(c => c.includes('motivator')),
+        notes: cols.findIndex(c => c.includes('notes')),
+      };
+      liveRows = (data.table.rows || []).map(row => {
+        const getVal = i => (i === -1 || !row.c[i]) ? '' : (row.c[i].f || row.c[i].v);
+        const tsRaw = row.c[idx.ts] ? row.c[idx.ts].v : null;
+        let timestamp = null;
+        if (tsRaw) {
+          // gviz Date() format: "Date(2026,6,21,10,15,0)"
+          const m = String(tsRaw).match(/Date\((\d+),(\d+),(\d+)(?:,(\d+),(\d+),(\d+))?\)/);
+          if (m) timestamp = new Date(+m[1], +m[2], +m[3], +(m[4]||0), +(m[5]||0), +(m[6]||0));
+          else timestamp = new Date(tsRaw);
+        }
+        return {
+          timestamp,
+          hotspotId: String(getVal(idx.hotspot)).trim(),
+          stage: String(getVal(idx.stage)).trim(),
+          photoUrl: String(getVal(idx.photo)).trim(),
+          motivator: String(getVal(idx.motivator)).trim(),
+          notes: String(getVal(idx.notes)).trim(),
+        };
+      }).filter(r => r.hotspotId && r.timestamp);
+
+      document.getElementById('syncInfo').textContent = 'Synced ' + new Date().toLocaleTimeString('en-IN');
+    } catch (e) {
+      document.getElementById('syncInfo').textContent = '⚠ Sync parse error';
+      console.error(e);
+    }
+    renderHeaderStats();
+    renderMap();
+    render();
+    document.body.removeChild(document.getElementById('gviz-jsonp'));
+  };
+
+  const script = document.createElement('script');
+  script.id = 'gviz-jsonp';
+  script.src = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?gid=${GID}&tqx=out:json&responseHandler=__gvizCallback&_ts=${Date.now()}`;
+  script.onerror = function () {
+    document.getElementById('syncInfo').innerHTML = '⚠ Sync failed <span style="opacity:0.7;">(check Sheet sharing)</span>';
+  };
+  document.body.appendChild(script);
+}
+
+/* ============ MAP ============ */
+function initMap() {
+  map = L.map('map').setView([11.55, 79.45], 10);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; OpenStreetMap contributors'
+  }).addTo(map);
+}
+function statusColor(status) {
+  return { ok: '#2D6A4F', warn: '#E8A33D', bad: '#B23A2E', none: '#B8B2A0' }[status] || '#B8B2A0';
+}
+function renderMap() {
+  Object.values(markers).forEach(m => map.removeLayer(m));
+  markers = {};
+  REGISTRY.forEach(hs => {
+    const status = statusOf(hs);
+    const marker = L.circleMarker([hs.lat, hs.lng], {
+      radius: 8, fillColor: statusColor(status), color: '#fff', weight: 2, fillOpacity: 0.95
+    }).addTo(map);
+    marker.bindPopup(`<div class="popup-id">${hs.id}</div>${hs.name}<br><span style="color:#7A7566">${hs.block}</span>`);
+    marker.on('click', () => selectHotspot(hs.id));
+    markers[hs.id] = marker;
+  });
+}
+
+/* ============ HEADER STATS ============ */
+function renderHeaderStats() {
+  const counts = { ok: 0, warn: 0, bad: 0 };
+  REGISTRY.forEach(hs => counts[statusOf(hs)]++);
+  document.getElementById('headerStats').innerHTML = `
+    <div class="hstat"><div class="n">${REGISTRY.length}</div><div class="l">Hotspots</div></div>
+    <div class="hstat"><div class="n">${counts.ok}</div><div class="l">Complete</div></div>
+    <div class="hstat warn"><div class="n">${counts.warn}</div><div class="l">In progress</div></div>
+    <div class="hstat bad"><div class="n">${counts.bad}</div><div class="l">Overdue</div></div>
+  `;
+}
+
+/* ============ SIDE PANEL ============ */
+function renderHotspotDetailHtml(hs) {
+  const cycles = getHotspotCycles(hs);
+  const status = statusOf(hs);
+  const statusLabel = { ok: 'Complete this cycle', warn: 'In progress', bad: cycles.length ? 'Overdue' : 'No submissions yet' }[status];
+
+  let html = `
+    <div class="panel-title">
+      <div class="eyebrow">${hs.block} · ${hs.id}</div>
+      <h2>${hs.name}</h2>
+      <span class="status-chip ${status}">${statusLabel}</span>
+    </div>
+    <div class="meta-block"><b>Village:</b> ${hs.village}</div>
+  `;
+
+  if (status === 'bad' && cycles.length === 0) {
+    html += `<div class="pending-banner"><b>⚠ No cleaning cycle recorded</b>This hotspot has no submissions yet. Assign a motivator to begin the weekly cycle.</div>`;
+  } else if (status === 'bad') {
+    html += `<div class="pending-banner"><b>⚠ Cleaning overdue</b>No photo submitted for this hotspot in the last ${CADENCE_DAYS}+ days.</div>`;
+  }
+
+  html += `<div class="timeline"><h3>Cleaning Cycles</h3>`;
+  if (cycles.length === 0) {
+    html += `<div class="empty-state">No photos submitted yet for this hotspot.</div>`;
+  } else {
+    cycles.forEach(c => {
+      const complete = c.Before && c.During && c.After;
+      html += `<div class="cycle">
+        <div class="cycle-head">
+          <span>Cycle: ${c.week}</span>
+          <span class="cdate">${c.timestamp.toLocaleDateString('en-IN')}</span>
+        </div>
+        <div class="stage-row">
+          ${['Before','During','After'].map(stage => {
+            const r = c[stage];
+            return `<div class="stage ${r ? 'done' : ''}">
+              <div class="thumb ${r ? '' : 'empty'}" ${r ? `onclick="openModal('${r.photoUrl}')"` : ''}>
+                ${r ? `<img src="${r.photoUrl}" loading="lazy">` : '—'}
+              </div>
+              <div class="lbl">${stage}</div>
+            </div>`;
+          }).join('')}
+        </div>
+      </div>`;
+    });
+  }
+  html += `</div>`;
+  return html;
+}
+
+function render() {
+  let sideHtml = renderHotspotDetailHtml(REGISTRY.find(h => h.id === activeId));
+
+  const blockVal = document.getElementById('blockFilter').value;
+  const statusVal = document.getElementById('statusFilter').value;
+  const searchVal = (document.getElementById('searchBox').value || '').toLowerCase();
+  const filtered = REGISTRY.filter(h => {
+    if (blockVal !== 'ALL' && h.block !== blockVal) return false;
+    if (statusVal !== 'ALL' && statusOf(h) !== statusVal) return false;
+    if (searchVal && !(h.id.toLowerCase().includes(searchVal) || h.village.toLowerCase().includes(searchVal) || h.name.toLowerCase().includes(searchVal))) return false;
+    return true;
+  });
+
+  sideHtml += `
+    <div class="legend">
+      <span><span class="dot ok"></span>Complete</span>
+      <span><span class="dot warn"></span>In progress</span>
+      <span><span class="dot bad"></span>Overdue/none</span>
+    </div>
+    <div class="list-section">
+      <h3>Hotspots (${filtered.length} of ${REGISTRY.length})</h3>
+      ${filtered.map(h => {
+        const cycles = getHotspotCycles(h);
+        const days = daysSince(cycles[0] ? cycles[0].timestamp : null);
+        return `
+        <div class="hotrow ${h.id === activeId ? 'active' : ''}" onclick="selectHotspot('${h.id}')">
+          <span class="dot ${statusOf(h)}"></span>
+          <span class="rid">${h.id}</span>
+          <span class="rname">${h.name}</span>
+          <span class="rdays">${days === Infinity ? '—' : days + 'd'}</span>
+        </div>`;
+      }).join('')}
+    </div>`;
+
+  document.getElementById('side').innerHTML = sideHtml;
+}
+
+function selectHotspot(id) {
+  activeId = id;
+  const hs = REGISTRY.find(h => h.id === id);
+  if (hs && map) { map.setView([hs.lat, hs.lng], 15); if (markers[id]) markers[id].openPopup(); }
+  render();
+}
+
+function openModal(url) {
+  document.getElementById('modalImg').src = url;
+  document.getElementById('modalBg').classList.add('show');
+}
+document.getElementById('modalClose').onclick = () => document.getElementById('modalBg').classList.remove('show');
+document.getElementById('modalBg').onclick = (e) => { if (e.target.id === 'modalBg') e.currentTarget.classList.remove('show'); };
+
+/* ============ TOOLBAR ============ */
+document.getElementById('blockFilter').onchange = render;
+document.getElementById('statusFilter').onchange = render;
+document.getElementById('searchBox').oninput = render;
+document.getElementById('refreshBtn').onclick = fetchLiveData;
+
+/* ============ INIT ============ */
+function init() {
+  const blocks = [...new Set(REGISTRY.map(h => h.block))].sort();
+  const sel = document.getElementById('blockFilter');
+  blocks.forEach(b => {
+    const opt = document.createElement('option');
+    opt.value = b; opt.textContent = b;
+    sel.appendChild(opt);
+  });
+
+  initMap();
+  fetchLiveData();
+  setInterval(fetchLiveData, REFRESH_MS);
+}
+init();
+</script>
+
+</body>
+</html>
