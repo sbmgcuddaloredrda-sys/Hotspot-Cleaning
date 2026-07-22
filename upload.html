@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Hotspot Cleaning — Photo Upload</title>
+<style>
+  :root{
+    --paper:#F7F6F2;
+    --ink:#1C2B29;
+    --ink-soft:#4B5A57;
+    --line:#DAD5C8;
+    --green:#2E6F5E;
+    --green-dark:#1F4E42;
+    --rust:#B5502F;
+    --amber:#C08A2E;
+    --card:#FFFFFF;
+    --danger:#B3261E;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:'Segoe UI', -apple-system, Roboto, sans-serif;
+    background:var(--paper);
+    color:var(--ink);
+    -webkit-tap-highlight-color:transparent;
+  }
+  header{
+    background:var(--green-dark);
+    color:#fff;
+    padding:18px 20px 16px;
+  }
+  header h1{
+    margin:0;
+    font-size:18px;
+    font-weight:700;
+    letter-spacing:0.2px;
+  }
+  header p{
+    margin:4px 0 0;
+    font-size:12.5px;
+    opacity:0.85;
+  }
+  main{
+    max-width:480px;
+    margin:0 auto;
+    padding:16px 16px 40px;
+  }
+  .field{
+    margin-bottom:16px;
+  }
+  label{
+    display:block;
+    font-size:12.5px;
+    font-weight:600;
+    color:var(--ink-soft);
+    text-transform:uppercase;
+    letter-spacing:0.4px;
+    margin-bottom:6px;
+  }
+  select, input[type=text], textarea{
+    width:100%;
+    padding:12px 12px;
+    font-size:15px;
+    border:1.5px solid var(--line);
+    border-radius:8px;
+    background:var(--card);
+    color:var(--ink);
+    font-family:inherit;
+  }
+  textarea{resize:vertical; min-height:60px;}
+  .stage-picker{
+    display:flex;
+    gap:8px;
+  }
+  .stage-btn{
+    flex:1;
+    padding:14px 4px;
+    border-radius:10px;
+    border:1.5px solid var(--line);
+    background:var(--card);
+    font-size:13.5px;
+    font-weight:700;
+    color:var(--ink-soft);
+    text-align:center;
+    cursor:pointer;
+  }
+  .stage-btn[data-stage="Before"].active{ background:var(--rust); border-color:var(--rust); color:#fff;}
+  .stage-btn[data-stage="During"].active{ background:var(--amber); border-color:var(--amber); color:#fff;}
+  .stage-btn[data-stage="After"].active{  background:var(--green); border-color:var(--green); color:#fff;}
+
+  .camera-box{
+    border:2px dashed var(--line);
+    border-radius:12px;
+    padding:20px;
+    text-align:center;
+    background:var(--card);
+  }
+  .camera-box img{
+    max-width:100%;
+    border-radius:8px;
+    display:block;
+    margin:0 auto 12px;
+  }
+  .camera-btn{
+    display:inline-block;
+    background:var(--green);
+    color:#fff;
+    padding:12px 22px;
+    border-radius:8px;
+    font-weight:700;
+    font-size:14.5px;
+    border:none;
+    cursor:pointer;
+  }
+  .submit-btn{
+    width:100%;
+    padding:15px;
+    background:var(--green-dark);
+    color:#fff;
+    font-size:16px;
+    font-weight:700;
+    border:none;
+    border-radius:10px;
+    cursor:pointer;
+    margin-top:8px;
+  }
+  .submit-btn:disabled{ background:#9AA6A3; }
+  .status-msg{
+    margin-top:12px;
+    padding:12px;
+    border-radius:8px;
+    font-size:13.5px;
+    font-weight:600;
+    display:none;
+  }
+  .status-msg.show{display:block;}
+  .status-msg.ok{ background:#E3F1EC; color:var(--green-dark); }
+  .status-msg.err{ background:#F8E5E2; color:var(--danger); }
+  .status-msg.queued{ background:#FBF2DF; color:#7A5A16; }
+
+  .queue-banner{
+    background:#FBF2DF;
+    color:#7A5A16;
+    padding:10px 14px;
+    border-radius:8px;
+    font-size:13px;
+    font-weight:600;
+    margin-bottom:16px;
+    display:none;
+  }
+  .queue-banner.show{display:flex; justify-content:space-between; align-items:center;}
+  .retry-btn{
+    background:#7A5A16;
+    color:#fff;
+    border:none;
+    padding:6px 12px;
+    border-radius:6px;
+    font-size:12px;
+    font-weight:700;
+    cursor:pointer;
+  }
+  .hint{
+    font-size:11.5px;
+    color:var(--ink-soft);
+    margin-top:6px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🧹 Hotspot Cleaning — Photo Upload</h1>
+  <p>Cuddalore District Rural Sanitation | Weekly Progress Tracker</p>
+</header>
+
+<main>
+  <div id="queueBanner" class="queue-banner">
+    <span id="queueText">0 photo(s) waiting to send</span>
+    <button class="retry-btn" onclick="syncQueue()">Send now</button>
+  </div>
+
+  <form id="uploadForm">
+
+    <div class="field">
+      <label>Block</label>
+      <select id="blockSelect" required></select>
+    </div>
+
+    <div class="field">
+      <label>Hotspot</label>
+      <select id="hotspotSelect" required></select>
+    </div>
+
+    <div class="field">
+      <label>Cleaning Stage</label>
+      <div class="stage-picker">
+        <div class="stage-btn" data-stage="Before" onclick="selectStage('Before')">Before</div>
+        <div class="stage-btn" data-stage="During" onclick="selectStage('During')">During</div>
+        <div class="stage-btn" data-stage="After" onclick="selectStage('After')">After</div>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Photo</label>
+      <div class="camera-box" id="cameraBox">
+        <img id="preview" style="display:none;">
+        <label for="photoInput" class="camera-btn">📷 Take / Choose Photo</label>
+        <input type="file" id="photoInput" accept="image/*" capture="environment" style="display:none;">
+        <div class="hint">Photo is compressed automatically before sending</div>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Motivator Name</label>
+      <input type="text" id="motivatorName" placeholder="Your name" required>
+    </div>
+
+    <div class="field">
+      <label>Notes (optional)</label>
+      <textarea id="notes" placeholder="Any remarks about this cleaning stage..."></textarea>
+    </div>
+
+    <button type="submit" class="submit-btn" id="submitBtn">Submit Photo</button>
+    <div class="hint" id="gpsHint">Location: detecting...</div>
+
+    <div class="status-msg" id="statusMsg"></div>
+  </form>
+</main>
+
+<script src="hotspots-config.js"></script>
+<script>
+/* ---------- Setup dropdowns ---------- */
+const blockSelect = document.getElementById('blockSelect');
+const hotspotSelect = document.getElementById('hotspotSelect');
+
+const blocks = [...new Set(HOTSPOTS.map(h => h.block))];
+blocks.forEach(b => {
+  const opt = document.createElement('option');
+  opt.value = b; opt.textContent = b;
+  blockSelect.appendChild(opt);
+});
+
+function refreshHotspots(){
+  hotspotSelect.innerHTML = '';
+  HOTSPOTS.filter(h => h.block === blockSelect.value).forEach(h => {
+    const opt = document.createElement('option');
+    opt.value = h.id;
+    opt.textContent = h.village ? `${h.name} — ${h.village}` : h.name;
+    hotspotSelect.appendChild(opt);
+  });
+}
+blockSelect.addEventListener('change', refreshHotspots);
+
+/* ---------- Prefill from QR code URL params ---------- */
+const params = new URLSearchParams(window.location.search);
+const qHotspotId = params.get('hotspot');
+if (qHotspotId) {
+  const match = HOTSPOTS.find(h => h.id === qHotspotId);
+  if (match) {
+    blockSelect.value = match.block;
+    refreshHotspots();
+    hotspotSelect.value = match.id;
+  } else {
+    refreshHotspots();
+  }
+} else {
+  refreshHotspots();
+}
+
+/* ---------- Stage picker ---------- */
+let selectedStage = null;
+function selectStage(stage){
+  selectedStage = stage;
+  document.querySelectorAll('.stage-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.stage === stage);
+  });
+}
+
+/* ---------- Remember motivator name ---------- */
+const nameInput = document.getElementById('motivatorName');
+nameInput.value = localStorage.getItem('motivatorName') || '';
+nameInput.addEventListener('input', () => localStorage.setItem('motivatorName', nameInput.value));
+
+/* ---------- GPS ---------- */
+let currentLat = '', currentLng = '';
+const gpsHint = document.getElementById('gpsHint');
+if (navigator.geolocation) {
+  navigator.geolocation.getCurrentPosition(
+    pos => {
+      currentLat = pos.coords.latitude.toFixed(6);
+      currentLng = pos.coords.longitude.toFixed(6);
+      gpsHint.textContent = 'Location: captured ✓';
+    },
+    () => { gpsHint.textContent = 'Location: unavailable (not required)'; }
+  );
+} else {
+  gpsHint.textContent = 'Location: not supported on this device';
+}
+
+/* ---------- Photo capture + compression ---------- */
+const photoInput = document.getElementById('photoInput');
+const preview = document.getElementById('preview');
+let compressedBlob = null;
+
+photoInput.addEventListener('change', () => {
+  const file = photoInput.files[0];
+  if (!file) return;
+
+  const img = new Image();
+  const reader = new FileReader();
+  reader.onload = e => { img.src = e.target.result; };
+  reader.readAsDataURL(file);
+
+  img.onload = () => {
+    const MAX_DIM = 1280;
+    let { width, height } = img;
+    if (width > height && width > MAX_DIM) { height *= MAX_DIM / width; width = MAX_DIM; }
+    else if (height > MAX_DIM) { width *= MAX_DIM / height; height = MAX_DIM; }
+
+    const canvas = document.createElement('canvas');
+    canvas.width = width; canvas.height = height;
+    canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+
+    canvas.toBlob(blob => {
+      compressedBlob = blob;
+      preview.src = canvas.toDataURL('image/jpeg', 0.75);
+      preview.style.display = 'block';
+    }, 'image/jpeg', 0.75);
+  };
+});
+
+/* ---------- Offline queue (stored as base64 in localStorage) ---------- */
+const QUEUE_KEY = 'hotspot_upload_queue';
+
+function getQueue(){ return JSON.parse(localStorage.getItem(QUEUE_KEY) || '[]'); }
+function saveQueue(q){ localStorage.setItem(QUEUE_KEY, JSON.stringify(q)); }
+
+function updateQueueBanner(){
+  const q = getQueue();
+  const banner = document.getElementById('queueBanner');
+  if (q.length > 0) {
+    banner.classList.add('show');
+    document.getElementById('queueText').textContent = `${q.length} photo(s) waiting to send`;
+  } else {
+    banner.classList.remove('show');
+  }
+}
+updateQueueBanner();
+
+function blobToBase64(blob){
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onloadend = () => resolve(reader.result);
+    reader.onerror = reject;
+    reader.readAsDataURL(blob);
+  });
+}
+function base64ToBlob(base64){
+  return fetch(base64).then(r => r.blob());
+}
+
+/* ---------- Upload logic ---------- */
+async function uploadToCloudinary(blob){
+  const formData = new FormData();
+  formData.append('file', blob);
+  formData.append('upload_preset', CONFIG.CLOUDINARY_UPLOAD_PRESET);
+  formData.append('folder', CONFIG.CLOUDINARY_FOLDER);
+
+  const res = await fetch(`https://api.cloudinary.com/v1_1/${CONFIG.CLOUDINARY_CLOUD_NAME}/image/upload`, {
+    method: 'POST',
+    body: formData
+  });
+  if (!res.ok) throw new Error('Cloudinary upload failed');
+  const data = await res.json();
+  return data.secure_url;
+}
+
+async function logToSheet(payload){
+  await fetch(CONFIG.WEB_APP_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(payload)
+  });
+  // Note: response body is not readable cross-origin (no-cors-style simple request),
+  // so we treat "no network error thrown" as success.
+}
+
+async function submitRecord(record, blob){
+  const photoUrl = await uploadToCloudinary(blob);
+  await logToSheet({
+    hotspotId: record.hotspotId,
+    hotspotName: record.hotspotName,
+    block: record.block,
+    stage: record.stage,
+    photoUrl: photoUrl,
+    motivator: record.motivator,
+    notes: record.notes,
+    lat: record.lat,
+    lng: record.lng
+  });
+}
+
+async function syncQueue(){
+  const q = getQueue();
+  if (q.length === 0) return;
+  const remaining = [];
+  for (const item of q) {
+    try {
+      const blob = await base64ToBlob(item.photoBase64);
+      await submitRecord(item.record, blob);
+    } catch (e) {
+      remaining.push(item); // keep for next retry
+    }
+  }
+  saveQueue(remaining);
+  updateQueueBanner();
+}
+
+window.addEventListener('online', syncQueue);
+setInterval(syncQueue, 30000);
+syncQueue(); // attempt on page load
+
+/* ---------- Form submit ---------- */
+const form = document.getElementById('uploadForm');
+const submitBtn = document.getElementById('submitBtn');
+const statusMsg = document.getElementById('statusMsg');
+
+function showStatus(text, type){
+  statusMsg.textContent = text;
+  statusMsg.className = `status-msg show ${type}`;
+}
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+
+  if (!selectedStage) { showStatus('Please select a cleaning stage (Before / During / After).', 'err'); return; }
+  if (!compressedBlob) { showStatus('Please take or choose a photo.', 'err'); return; }
+
+  const hotspot = HOTSPOTS.find(h => h.id === hotspotSelect.value);
+  const record = {
+    hotspotId: hotspot.id,
+    hotspotName: hotspot.name,
+    block: hotspot.block,
+    stage: selectedStage,
+    motivator: nameInput.value,
+    notes: document.getElementById('notes').value,
+    lat: currentLat,
+    lng: currentLng
+  };
+
+  submitBtn.disabled = true;
+  submitBtn.textContent = 'Sending...';
+
+  try {
+    await submitRecord(record, compressedBlob);
+    showStatus('✓ Photo submitted successfully!', 'ok');
+    form.reset();
+    preview.style.display = 'none';
+    compressedBlob = null;
+    selectedStage = null;
+    document.querySelectorAll('.stage-btn').forEach(b => b.classList.remove('active'));
+    nameInput.value = localStorage.getItem('motivatorName') || '';
+    refreshHotspots();
+  } catch (err) {
+    // Network/upload failed — queue for later
+    const base64 = await blobToBase64(compressedBlob);
+    const q = getQueue();
+    q.push({ record, photoBase64: base64 });
+    saveQueue(q);
+    updateQueueBanner();
+    showStatus('No connection — photo saved on this phone and will send automatically once online.', 'queued');
+    form.reset();
+    preview.style.display = 'none';
+    compressedBlob = null;
+    selectedStage = null;
+    document.querySelectorAll('.stage-btn').forEach(b => b.classList.remove('active'));
+    nameInput.value = localStorage.getItem('motivatorName') || '';
+    refreshHotspots();
+  } finally {
+    submitBtn.disabled = false;
+    submitBtn.textContent = 'Submit Photo';
+  }
+});
+</script>
+</body>
+</html>

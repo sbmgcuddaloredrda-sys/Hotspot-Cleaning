@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hotspot Cleaning Register — Cuddalore District</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F7F5F0;
+    --ink:#1C2B29;
+    --ink-soft:#5B6C68;
+    --line:#DDD7C8;
+    --line-soft:#EAE5D8;
+    --card:#FFFFFF;
+    --green:#2E6F5E;
+    --green-dark:#1F4E42;
+    --green-tint:#E4F0EB;
+    --amber:#C08A2E;
+    --amber-tint:#F7EEDA;
+    --rust:#B5502F;
+    --rust-tint:#F5E5DE;
+    --danger:#B3261E;
+    --danger-tint:#F8E5E2;
+    --shadow: 0 1px 2px rgba(28,43,41,0.06), 0 4px 14px rgba(28,43,41,0.05);
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'Inter', -apple-system, sans-serif;
+  }
+  .mono{ font-family:'IBM Plex Mono', monospace; }
+
+  /* ---------------- Header ---------------- */
+  header{
+    background:var(--green-dark);
+    color:#fff;
+    padding:28px 28px 22px;
+  }
+  .header-inner{
+    max-width:1240px;
+    margin:0 auto;
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-end;
+    flex-wrap:wrap;
+    gap:16px;
+  }
+  .eyebrow{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11.5px;
+    letter-spacing:1.4px;
+    text-transform:uppercase;
+    opacity:0.75;
+    margin:0 0 6px;
+  }
+  h1{
+    font-family:'Zilla Slab', serif;
+    font-weight:700;
+    font-size:30px;
+    margin:0;
+    letter-spacing:0.2px;
+  }
+  .refresh-info{
+    font-size:12px;
+    opacity:0.8;
+    font-family:'IBM Plex Mono', monospace;
+  }
+
+  /* ---------------- Stats strip ---------------- */
+  .stats-strip{
+    max-width:1240px;
+    margin:-26px auto 0;
+    padding:0 28px;
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:14px;
+  }
+  .stat-card{
+    background:var(--card);
+    border-radius:12px;
+    box-shadow:var(--shadow);
+    padding:16px 18px;
+    border:1px solid var(--line-soft);
+  }
+  .stat-num{
+    font-family:'Zilla Slab', serif;
+    font-weight:700;
+    font-size:28px;
+    line-height:1;
+  }
+  .stat-label{
+    font-size:11.5px;
+    color:var(--ink-soft);
+    text-transform:uppercase;
+    letter-spacing:0.5px;
+    margin-top:6px;
+    font-weight:600;
+  }
+  .stat-card.alert .stat-num{ color:var(--danger); }
+
+  /* ---------------- Controls ---------------- */
+  .controls{
+    max-width:1240px;
+    margin:26px auto 0;
+    padding:0 28px;
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+    align-items:center;
+  }
+  .controls select, .controls input{
+    padding:10px 12px;
+    border:1.5px solid var(--line);
+    border-radius:8px;
+    background:var(--card);
+    font-size:13.5px;
+    font-family:inherit;
+    color:var(--ink);
+  }
+  .controls input{ flex:1; min-width:180px; }
+  .toggle-stale{
+    display:flex;
+    align-items:center;
+    gap:6px;
+    font-size:13px;
+    font-weight:600;
+    color:var(--ink-soft);
+    cursor:pointer;
+  }
+
+  /* ---------------- Grid ---------------- */
+  main{
+    max-width:1240px;
+    margin:0 auto;
+    padding:20px 28px 60px;
+  }
+  .block-group{ margin-bottom:30px; }
+  .block-title{
+    font-family:'Zilla Slab', serif;
+    font-weight:600;
+    font-size:16px;
+    color:var(--green-dark);
+    border-bottom:2px solid var(--line);
+    padding-bottom:8px;
+    margin-bottom:14px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+  }
+  .block-count{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11.5px;
+    color:var(--ink-soft);
+    font-weight:400;
+  }
+  .grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fill, minmax(280px, 1fr));
+    gap:14px;
+  }
+
+  .hotspot-card{
+    background:var(--card);
+    border:1px solid var(--line-soft);
+    border-radius:12px;
+    padding:16px;
+    box-shadow:var(--shadow);
+    cursor:pointer;
+    transition:transform .12s ease, box-shadow .12s ease;
+  }
+  .hotspot-card:hover{
+    transform:translateY(-2px);
+    box-shadow:0 2px 4px rgba(28,43,41,0.08), 0 10px 24px rgba(28,43,41,0.10);
+  }
+  .card-top{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-start;
+    margin-bottom:10px;
+  }
+  .hotspot-name{
+    font-weight:700;
+    font-size:15px;
+  }
+  .hotspot-id{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10.5px;
+    color:var(--ink-soft);
+  }
+  .badge{
+    font-size:10px;
+    font-weight:700;
+    padding:3px 8px;
+    border-radius:20px;
+    text-transform:uppercase;
+    letter-spacing:0.3px;
+    white-space:nowrap;
+  }
+  .badge.fresh{ background:var(--green-tint); color:var(--green-dark); }
+  .badge.stale{ background:var(--danger-tint); color:var(--danger); }
+  .badge.none{ background:var(--line-soft); color:var(--ink-soft); }
+
+  /* Signature element: the stage strip */
+  .stage-strip{
+    display:flex;
+    gap:6px;
+    margin-bottom:10px;
+  }
+  .stage-seg{
+    flex:1;
+    border-radius:8px;
+    overflow:hidden;
+    position:relative;
+    aspect-ratio:1/1;
+    background:var(--line-soft);
+    border:1.5px solid var(--line);
+  }
+  .stage-seg img{
+    width:100%; height:100%; object-fit:cover; display:block;
+  }
+  .stage-seg .stage-tag{
+    position:absolute;
+    bottom:0; left:0; right:0;
+    font-size:9px;
+    font-weight:700;
+    text-align:center;
+    padding:2px 0;
+    color:#fff;
+    text-transform:uppercase;
+    letter-spacing:0.3px;
+  }
+  .stage-seg.empty{
+    display:flex; align-items:center; justify-content:center;
+    color:var(--ink-soft);
+    font-size:18px;
+  }
+  .stage-seg[data-stage="Before"] .stage-tag{ background:var(--rust); }
+  .stage-seg[data-stage="During"] .stage-tag{ background:var(--amber); }
+  .stage-seg[data-stage="After"] .stage-tag{  background:var(--green); }
+
+  .card-footer{
+    display:flex;
+    justify-content:space-between;
+    font-size:11.5px;
+    color:var(--ink-soft);
+  }
+
+  /* ---------------- Modal ---------------- */
+  .modal-overlay{
+    display:none;
+    position:fixed; inset:0;
+    background:rgba(28,43,41,0.55);
+    z-index:100;
+    padding:20px;
+    overflow-y:auto;
+  }
+  .modal-overlay.show{ display:flex; justify-content:center; align-items:flex-start; }
+  .modal{
+    background:var(--paper);
+    border-radius:14px;
+    max-width:760px;
+    width:100%;
+    margin-top:20px;
+    padding:24px;
+    position:relative;
+  }
+  .modal-close{
+    position:absolute;
+    top:16px; right:16px;
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:50%;
+    width:32px; height:32px;
+    font-size:16px;
+    cursor:pointer;
+    color:var(--ink-soft);
+  }
+  .modal h2{
+    font-family:'Zilla Slab', serif;
+    margin:0 0 2px;
+    font-size:22px;
+  }
+  .modal .modal-sub{
+    font-size:12.5px;
+    color:var(--ink-soft);
+    margin-bottom:18px;
+    font-family:'IBM Plex Mono', monospace;
+  }
+  .week-block{
+    margin-bottom:22px;
+    border-top:1px solid var(--line);
+    padding-top:14px;
+  }
+  .week-label{
+    font-weight:700;
+    font-size:13px;
+    margin-bottom:10px;
+    color:var(--green-dark);
+  }
+  .week-photos{
+    display:grid;
+    grid-template-columns:repeat(auto-fill, minmax(150px, 1fr));
+    gap:10px;
+  }
+  .photo-item{
+    background:var(--card);
+    border:1px solid var(--line-soft);
+    border-radius:10px;
+    overflow:hidden;
+  }
+  .photo-item img{
+    width:100%; aspect-ratio:1/1; object-fit:cover; display:block; cursor:zoom-in;
+  }
+  .photo-meta{
+    padding:8px 10px;
+  }
+  .photo-stage-tag{
+    display:inline-block;
+    font-size:9.5px;
+    font-weight:700;
+    padding:2px 8px;
+    border-radius:20px;
+    color:#fff;
+    text-transform:uppercase;
+    margin-bottom:5px;
+  }
+  .photo-stage-tag.Before{ background:var(--rust); }
+  .photo-stage-tag.During{ background:var(--amber); }
+  .photo-stage-tag.After{  background:var(--green); }
+  .photo-info{
+    font-size:11px;
+    color:var(--ink-soft);
+    line-height:1.5;
+  }
+
+  .lightbox{
+    display:none;
+    position:fixed; inset:0;
+    background:rgba(0,0,0,0.88);
+    z-index:200;
+    align-items:center;
+    justify-content:center;
+    padding:30px;
+  }
+  .lightbox.show{ display:flex; }
+  .lightbox img{ max-width:100%; max-height:100%; border-radius:6px; }
+
+  .empty-state{
+    text-align:center;
+    padding:60px 20px;
+    color:var(--ink-soft);
+  }
+  .loading{
+    text-align:center;
+    padding:60px 20px;
+    color:var(--ink-soft);
+    font-family:'IBM Plex Mono', monospace;
+    font-size:13px;
+  }
+
+  @media (max-width:640px){
+    .stats-strip{ grid-template-columns:repeat(2,1fr); }
+    header{ padding:22px 18px 20px; }
+    .controls, main{ padding-left:18px; padding-right:18px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div>
+      <p class="eyebrow">Swachh Bharat Mission (Grameen) · Cuddalore District</p>
+      <h1>Hotspot Cleaning Register</h1>
+    </div>
+    <div class="refresh-info" id="refreshInfo">Loading…</div>
+  </div>
+</header>
+
+<div class="stats-strip">
+  <div class="stat-card">
+    <div class="stat-num mono" id="statTotal">—</div>
+    <div class="stat-label">Total Hotspots</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-num mono" id="statActive">—</div>
+    <div class="stat-label">Active This Week</div>
+  </div>
+  <div class="stat-card alert">
+    <div class="stat-num mono" id="statStale">—</div>
+    <div class="stat-label">No Update &gt; 7 Days</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-num mono" id="statPhotos">—</div>
+    <div class="stat-label">Total Photos Logged</div>
+  </div>
+</div>
+
+<div class="controls">
+  <select id="blockFilter"><option value="">All Blocks</option></select>
+  <input type="text" id="searchBox" placeholder="Search hotspot name...">
+  <label class="toggle-stale"><input type="checkbox" id="staleOnly"> Show only stale hotspots</label>
+</div>
+
+<main id="mainContent">
+  <div class="loading">Loading submissions…</div>
+</main>
+
+<!-- Detail modal -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<!-- Lightbox -->
+<div class="lightbox" id="lightbox" onclick="closeLightbox()">
+  <img id="lightboxImg">
+</div>
+
+<script src="hotspots-config.js"></script>
+<script>
+let submissions = [];       // raw rows from sheet
+let grouped = {};           // hotspotId -> { hotspot, byWeek:{}, latest:Date }
+
+/* ---------------- Data fetching ---------------- */
+async function loadData(){
+  try {
+    const url = `https://opensheet.elk.sh/${CONFIG.SHEET_ID}/${CONFIG.SHEET_TAB}`;
+    const res = await fetch(url);
+    const rows = await res.json();
+    submissions = rows.map(normalizeRow).filter(r => r.hotspotId);
+    processData();
+    render();
+    document.getElementById('refreshInfo').textContent =
+      'Last refreshed: ' + new Date().toLocaleTimeString('en-IN');
+  } catch (err) {
+    document.getElementById('mainContent').innerHTML =
+      `<div class="empty-state">Could not load data. Check that CONFIG.SHEET_ID / SHEET_TAB in hotspots-config.js are correct and the Sheet is shared as "Anyone with the link".</div>`;
+    console.error(err);
+  }
+}
+
+function normalizeRow(r){
+  return {
+    timestamp: parseDate(r['Timestamp']),
+    hotspotId: r['Hotspot ID'],
+    hotspotName: r['Hotspot Name'],
+    block: r['Block'],
+    stage: r['Stage'],
+    photoUrl: r['Photo URL'],
+    motivator: r['Motivator'],
+    notes: r['Notes'],
+    lat: r['Lat'],
+    lng: r['Lng']
+  };
+}
+
+function parseDate(str){
+  if (!str) return null;
+  const d = new Date(str);
+  return isNaN(d.getTime()) ? null : d;
+}
+
+/* ISO week key like "2026-W29" */
+function weekKey(date){
+  const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+  const dayNum = (d.getUTCDay() + 6) % 7;
+  d.setUTCDate(d.getUTCDate() - dayNum + 3);
+  const firstThursday = new Date(Date.UTC(d.getUTCFullYear(), 0, 4));
+  const weekNum = 1 + Math.round(((d - firstThursday) / 86400000 - 3 + ((firstThursday.getUTCDay() + 6) % 7)) / 7);
+  return `${d.getUTCFullYear()}-W${String(weekNum).padStart(2,'0')}`;
+}
+
+function processData(){
+  grouped = {};
+  HOTSPOTS.forEach(h => {
+    grouped[h.id] = { hotspot: h, byWeek: {}, latest: null, count: 0 };
+  });
+  submissions.forEach(s => {
+    if (!grouped[s.hotspotId] || !s.timestamp) return;
+    const g = grouped[s.hotspotId];
+    const wk = weekKey(s.timestamp);
+    if (!g.byWeek[wk]) g.byWeek[wk] = [];
+    g.byWeek[wk].push(s);
+    g.count++;
+    if (!g.latest || s.timestamp > g.latest) g.latest = s.timestamp;
+  });
+}
+
+/* ---------------- Rendering ---------------- */
+function daysSince(date){
+  if (!date) return Infinity;
+  return Math.floor((Date.now() - date.getTime()) / 86400000);
+}
+
+function render(){
+  const blockFilter = document.getElementById('blockFilter').value;
+  const search = document.getElementById('searchBox').value.toLowerCase();
+  const staleOnly = document.getElementById('staleOnly').checked;
+
+  // Populate block filter once
+  const blockSelectEl = document.getElementById('blockFilter');
+  if (blockSelectEl.options.length === 1) {
+    [...new Set(HOTSPOTS.map(h => h.block))].forEach(b => {
+      const opt = document.createElement('option');
+      opt.value = b; opt.textContent = b;
+      blockSelectEl.appendChild(opt);
+    });
+  }
+
+  // Stats
+  const totalHotspots = HOTSPOTS.length;
+  const activeThisWeek = Object.values(grouped).filter(g => daysSince(g.latest) <= 7 && g.latest).length;
+  const stale = Object.values(grouped).filter(g => daysSince(g.latest) > CONFIG.STALE_DAYS || !g.latest).length;
+  document.getElementById('statTotal').textContent = totalHotspots;
+  document.getElementById('statActive').textContent = activeThisWeek;
+  document.getElementById('statStale').textContent = stale;
+  document.getElementById('statPhotos').textContent = submissions.length;
+
+  // Filter + group by block for display
+  let hotspotIds = Object.keys(grouped);
+  hotspotIds = hotspotIds.filter(id => {
+    const g = grouped[id];
+    if (blockFilter && g.hotspot.block !== blockFilter) return false;
+    if (search && !g.hotspot.name.toLowerCase().includes(search)) return false;
+    if (staleOnly && daysSince(g.latest) <= CONFIG.STALE_DAYS && g.latest) return false;
+    return true;
+  });
+
+  const byBlock = {};
+  hotspotIds.forEach(id => {
+    const b = grouped[id].hotspot.block;
+    if (!byBlock[b]) byBlock[b] = [];
+    byBlock[b].push(id);
+  });
+
+  const main = document.getElementById('mainContent');
+  const blockNames = Object.keys(byBlock).sort();
+
+  if (blockNames.length === 0) {
+    main.innerHTML = `<div class="empty-state">No hotspots match this filter.</div>`;
+    return;
+  }
+
+  main.innerHTML = blockNames.map(block => `
+    <div class="block-group">
+      <div class="block-title">
+        <span>${block}</span>
+        <span class="block-count">${byBlock[block].length} hotspot(s)</span>
+      </div>
+      <div class="grid">
+        ${byBlock[block].map(id => renderCard(grouped[id])).join('')}
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderCard(g){
+  const h = g.hotspot;
+  const weeks = Object.keys(g.byWeek).sort().reverse();
+  const latestWeek = weeks[0];
+  const latestSubs = latestWeek ? g.byWeek[latestWeek] : [];
+
+  const stages = ['Before', 'During', 'After'];
+  const stageHtml = stages.map(stage => {
+    const match = [...latestSubs].reverse().find(s => s.stage === stage);
+    if (match) {
+      return `<div class="stage-seg" data-stage="${stage}">
+                <img src="${match.photoUrl}" loading="lazy">
+                <div class="stage-tag">${stage}</div>
+              </div>`;
+    }
+    return `<div class="stage-seg empty" data-stage="${stage}">—</div>`;
+  }).join('');
+
+  const days = daysSince(g.latest);
+  let badge = `<span class="badge none">No data</span>`;
+  if (g.latest) {
+    badge = days > CONFIG.STALE_DAYS
+      ? `<span class="badge stale">Stale · ${days}d</span>`
+      : `<span class="badge fresh">Updated ${days === 0 ? 'today' : days + 'd ago'}</span>`;
+  }
+
+  return `
+    <div class="hotspot-card" onclick="openModal('${h.id}')">
+      <div class="card-top">
+        <div>
+          <div class="hotspot-name">${h.name}</div>
+          <div class="hotspot-id mono">${h.id}${h.village ? ' · ' + h.village : ''}</div>
+        </div>
+        ${badge}
+      </div>
+      <div class="stage-strip">${stageHtml}</div>
+      <div class="card-footer">
+        <span>${g.count} photo${g.count === 1 ? '' : 's'} total</span>
+        <span>${weeks.length} cycle${weeks.length === 1 ? '' : 's'}</span>
+      </div>
+    </div>
+  `;
+}
+
+/* ---------------- Modal (full timeline) ---------------- */
+function openModal(hotspotId){
+  const g = grouped[hotspotId];
+  const weeks = Object.keys(g.byWeek).sort().reverse();
+
+  let body = `<h2>${g.hotspot.name}</h2>
+              <div class="modal-sub">${g.hotspot.block}${g.hotspot.village ? ' · ' + g.hotspot.village : ''} · ${hotspotId} · ${g.count} photos total</div>`;
+
+  if (weeks.length === 0) {
+    body += `<div class="empty-state">No photos submitted yet for this hotspot.</div>`;
+  } else {
+    weeks.forEach(wk => {
+      const subs = g.byWeek[wk].slice().sort((a,b) => a.timestamp - b.timestamp);
+      body += `<div class="week-block">
+                 <div class="week-label">Cycle: ${wk}</div>
+                 <div class="week-photos">
+                   ${subs.map(s => `
+                     <div class="photo-item">
+                       <img src="${s.photoUrl}" onclick="openLightbox('${s.photoUrl}')">
+                       <div class="photo-meta">
+                         <span class="photo-stage-tag ${s.stage}">${s.stage}</span>
+                         <div class="photo-info">
+                           ${s.timestamp ? s.timestamp.toLocaleString('en-IN') : ''}<br>
+                           ${s.motivator || ''}
+                           ${s.notes ? '<br>' + s.notes : ''}
+                         </div>
+                       </div>
+                     </div>
+                   `).join('')}
+                 </div>
+               </div>`;
+    });
+  }
+
+  document.getElementById('modalBody').innerHTML = body;
+  document.getElementById('modalOverlay').classList.add('show');
+}
+function closeModal(){ document.getElementById('modalOverlay').classList.remove('show'); }
+document.getElementById('modalOverlay').addEventListener('click', e => {
+  if (e.target.id === 'modalOverlay') closeModal();
+});
+
+function openLightbox(url){
+  document.getElementById('lightboxImg').src = url;
+  document.getElementById('lightbox').classList.add('show');
+}
+function closeLightbox(){ document.getElementById('lightbox').classList.remove('show'); }
+
+/* ---------------- Filters ---------------- */
+document.getElementById('blockFilter').addEventListener('change', render);
+document.getElementById('searchBox').addEventListener('input', render);
+document.getElementById('staleOnly').addEventListener('change', render);
+
+/* ---------------- Init ---------------- */
+loadData();
+setInterval(loadData, 60000); // auto-refresh every 60s
+</script>
+</body>
+</html>
